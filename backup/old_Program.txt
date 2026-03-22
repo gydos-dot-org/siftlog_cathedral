@@ -1,0 +1,223 @@
+﻿/*
+ * ============================================================================
+ * SIFTLOG CORE ENGINE
+ * Co-Authored by: [Your Name] & Gemini
+ * Description: A local unified blog generator and server.
+ * ============================================================================
+ */
+
+using System;
+using System.IO;
+using System.Text;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Windows.Forms; // Required for the FolderBrowserDialog
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
+
+namespace Siftlog
+{
+    class Program
+    {
+        // We store the user's previously selected path here. 
+        // In a full production app, this would be saved to a local SQLite db or JSON config.
+        private static string LastKnownDirectory = string.Empty;
+
+        [STAThread] // Required attribute for Windows Forms COM interop (Folder Picker)
+        static async Task Main(string[] args)
+        {
+            Console.WriteLine("======================================");
+            Console.WriteLine("          SIFTLOG INITIALIZED         ");
+            Console.WriteLine("======================================");
+
+            // 1. DETERMINE THE TARGET DIRECTORY
+            // We ensure the user doesn't have to manually type paths by invoking a native UI.
+            string targetDirectory = GetTargetDirectory();
+            
+            if (string.IsNullOrEmpty(targetDirectory))
+            {
+                Console.WriteLine("No directory selected. Siftlog shutting down.");
+                return;
+            }
+
+            // 2. BUILD THE HTML BLOG
+            // We pass the directory to our builder which handles the parsing and generation.
+            string htmlContent = BuildBlogHtml(targetDirectory);
+
+            // 3. START THE LOCAL SERVER
+            // We spin up a lightweight ASP.NET Core server to host the HTML.
+            // This allows viewing from any device on the local network (Requirement #5).
+            Console.WriteLine("\nStarting local server...");
+            var builder = WebApplication.CreateBuilder(args);
+            
+            // Configure the server to listen on all local IP addresses on port 5000
+            builder.WebHost.UseUrls("http://0.0.0.0:5000"); 
+            var app = builder.Build();
+
+            // When a browser hits the root URL, we serve the generated HTML content.
+            app.MapGet("/", async context =>
+            {
+                context.Response.ContentType = "text/html; charset=utf-8";
+                await context.Response.WriteAsync(htmlContent);
+            });
+
+            Console.WriteLine("Siftlog is running! Open a browser to http://localhost:5000");
+            Console.WriteLine("Press Ctrl+C to stop the server.");
+            
+            // Keep the server running until the user terminates the console.
+            await app.RunAsync();
+        }
+
+        /// <summary>
+        /// Opens a native Windows dialog for the user to select their document folder.
+        /// </summary>
+        private static string GetTargetDirectory()
+        {
+            string selectedPath = string.Empty;
+
+            // We use FolderBrowserDialog to satisfy the requirement of not configuring text files.
+            using (FolderBrowserDialog dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = "Select the folder containing your documents for Siftlog";
+                dialog.UseDescriptionForTitle = true;
+                dialog.ShowNewFolderButton = false;
+
+                // If we have a saved preference, start there.
+                if (!string.IsNullOrEmpty(LastKnownDirectory))
+                {
+                    dialog.SelectedPath = LastKnownDirectory;
+                }
+
+                // ShowDialog must run on a thread that supports UI (hence [STAThread] on Main)
+                DialogResult result = dialog.ShowDialog();
+
+                if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+                {
+                    selectedPath = dialog.SelectedPath;
+                    LastKnownDirectory = selectedPath; // Save for next sync
+                    Console.WriteLine($"Directory selected: {selectedPath}");
+                }
+            }
+
+            return selectedPath;
+        }
+
+        /// <summary>
+        /// Scans the directory, parses supported files, and generates the unified HTML.
+        /// </summary>
+        private static string BuildBlogHtml(string directoryPath)
+        {
+            Console.WriteLine("Scanning files and generating blog...");
+
+            // Get all files. In production, we'd filter this down strictly to supported extensions.
+            var allFiles = Directory.GetFiles(directoryPath, "*.*", SearchOption.AllDirectories);
+            
+            // Filter for the formats we currently support natively in this engine.
+            var supportedExtensions = new[] { ".txt", ".md", ".vim" };
+            var validFiles = allFiles.Where(f => supportedExtensions.Contains(Path.GetExtension(f).ToLower())).ToList();
+
+            // Requirement #1: Reverse chronological order based on Last Write Time.
+            var sortedFiles = validFiles.OrderByDescending(f => File.GetLastWriteTime(f)).ToList();
+
+            // We use a StringBuilder for efficient string manipulation when building large HTML documents.
+            StringBuilder html = new StringBuilder();
+
+            // Inject the CSS and JavaScript needed for the UI and the "Read More" functionality.
+            html.Append(@"
+                <!DOCTYPE html>
+                <html lang='en'>
+                <head>
+                    <meta charset='UTF-8'>
+                    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+                    <title>Siftlog - Unified Blog</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; color: #333; }
+                        .post { background: #fff; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                        .post-title { font-size: 1.5em; font-weight: bold; margin-bottom: 5px; }
+                        .post-title a { color: #0056b3; text-decoration: none; }
+                        .post-title a:hover { text-decoration: underline; }
+                        .post-meta { font-size: 0.8em; color: #777; margin-bottom: 15px; }
+                        .post-content { line-height: 1.6; }
+                        .collapsed { max-height: 150px; overflow: hidden; position: relative; }
+                        .collapsed::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 50px; background: linear-gradient(transparent, #fff); }
+                        .read-more-btn { display: block; margin-top: 10px; padding: 8px 16px; background-color: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; }
+                        .read-more-btn:hover { background-color: #004494; }
+                    </style>
+                    <script>
+                        // Requirement #4: JavaScript to handle expanding/collapsing long posts natively in the HTML.
+                        function toggleReadMore(button, contentId) {
+                            var content = document.getElementById(contentId);
+                            if (content.classList.contains('collapsed')) {
+                                content.classList.remove('collapsed');
+                                button.innerText = 'Read Less';
+                            } else {
+                                content.classList.add('collapsed');
+                                button.innerText = 'Read More';
+                            }
+                        }
+                    </script>
+                </head>
+                <body>
+                    <h1>Siftlog</h1>
+                    <p>Your unified digital footprint.</p>
+            ");
+
+            int postCounter = 0;
+
+            foreach (var file in sortedFiles)
+            {
+                postCounter++;
+                string fileName = Path.GetFileName(file);
+                DateTime lastModified = File.GetLastWriteTime(file);
+                string fileUri = new Uri(file).AbsoluteUri; // Convert local path to clickable file:/// URI
+
+                // Read the file contents.
+                // NOTE: Here is where you will eventually add parsing logic for .docx (using OpenXML)
+                // and Google Docs (by wiring up your GCP JSON credentials using Google.Apis.Docs.v1).
+                string content = string.Empty;
+                try
+                {
+                    content = File.ReadAllText(file);
+                }
+                catch (Exception ex)
+                {
+                    content = $"[Error reading file: {ex.Message}]";
+                }
+
+                // Protect against HTML injection from raw text files
+                string safeContent = System.Net.WebUtility.HtmlEncode(content).Replace("\n", "<br/>");
+
+                // Determine if the file is "too long" (e.g., over 500 characters)
+                bool isLong = safeContent.Length > 500;
+                string contentClass = isLong ? "post-content collapsed" : "post-content";
+                string contentId = $"content-{postCounter}";
+
+                html.Append($@"
+                    <div class='post'>
+                        <div class='post-title'><a href='{fileUri}' target='_blank'>{fileName}</a></div>
+                        <div class='post-meta'>Last Modified: {lastModified.ToString("F")}</div>
+                        <div id='{contentId}' class='{contentClass}'>
+                            {safeContent}
+                        </div>");
+
+                // Requirement #4: Add the Read More button conditionally.
+                if (isLong)
+                {
+                    html.Append($"<button class='read-more-btn' onclick=\"toggleReadMore(this, '{contentId}')\">Read More</button>");
+                }
+
+                html.Append("</div>"); // Close post div
+            }
+
+            html.Append(@"
+                </body>
+                </html>
+            ");
+
+            return html.ToString();
+        }
+    }
+}Console.WriteLine("Hello, World!");
