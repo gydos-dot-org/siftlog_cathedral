@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("siftlog_g")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e97a7baea789845e391738b88f39bee7c3ea956a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+020172bce37a36dc16b55c1bf146119427420d71")]
 [assembly: System.Reflection.AssemblyProductAttribute("siftlog_g")]
 [assembly: System.Reflection.AssemblyTitleAttribute("siftlog_g")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

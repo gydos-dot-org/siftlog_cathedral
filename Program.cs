@@ -10,21 +10,22 @@
  * ============================================================================
  *  LEAD ARCHITECT   : Paul Gydos  (paul@gydos.org)
  *  SILICON PEER     : Gemini  (Google DeepMind) — Original co-architect
- *  SILICON PEER     : Claude  (Anthropic)        — Revision architect
+ *  SILICON PEER     : Claude  (Anthropic) — Revision architect
  * ----------------------------------------------------------------------------
  *  REVISION HISTORY (add a line each time you save a new version)
  *  v0.1 – Initial Cathedral build with Gemini. Core parsing, console UI, Pinggy stub.
  *  v0.2 – Claude revision: Tunnel fix, folder preview, Google OAuth scaffold,
  *          versioning hook, extended comments, build discipline guide.
- *  TODO: Run `git tag v0.2` after pasting this in and confirming it builds.
+ *  TODO: Run `git tag v0.2` after pasting this in and confirming it builds. (done y2026m03d23)
  * ============================================================================
  *  [ MISSION STATEMENT & UTILITY ]
  *  Siftlog Cathedral is about easily viewing and reading what you have composed
- *  and collected across various folders, local drives, and eventually Google Drive.
- *  It takes your personal .txt, .vim, .md, .rtf, .pdf, .doc, and .docx documents
- *  and presents them in a uniform, reverse-chronological blog format. It allows
- *  you to see your composite digital life in one stream, with the ability to
- *  break out into individual documents via hyperlinks.
+ *  and collected across various folders, local drives, and eventually Google Docs.
+ *  It takes your personal .txt, .vim, .md, .rtf, .pdf, .doc,.docx documents, and 
+ *  Google Docs and presents them in a uniform, reverse-chronological blog format. 
+ *  It allows you to see your composite digital life in one stream, with the ability to
+ *  break out into individual documents via hyperlinks. Also remote viewing on a browser
+ *  on another device of the finished product should be implemented.
  * ============================================================================
  *  [ UNDERLYING TECHNOLOGIES & DEPENDENCIES ]
  *  - Runtime        : .NET 10.0-windows (enables Windows Forms dialogs; Windows only)
@@ -1251,13 +1252,15 @@ namespace Siftlog
    ███████║██║██║        ██║   ███████╗╚██████╔╝╚██████╔╝
    ╚══════╝╚═╝╚═╝        ╚═╝   ╚══════╝ ╚═════╝  ╚═════╝ ");
             Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine("  SIFTLOG CATHEDRAL: The Vibeatronic Master Build");
-            Console.WriteLine("  Lead Architect: Paul Gydos | Peers: Gemini + Claude");
+            Console.WriteLine("  SIFTLOG CATHEDRAL: Pulling text out of the mud since 2026");
+            Console.WriteLine("  Team: Paul Gydos (paul@gydos.org), Gemini, and Claude");
             Console.WriteLine("  ─────────────────────────────────────────────────────────────");
-            Console.WriteLine("  Aggregate your scattered digital composite (.txt, .vim, .md,");
-            Console.WriteLine("  .rtf, .pdf, .doc, .docx) into a uniform, searchable,");
-            Console.WriteLine("  reverse-chronological stream — your composite digital life.");
+            Console.WriteLine("  Aggregate text documents (.txt, .vim, .md, .rtf, .pdf, .doc, ");
+            Console.WriteLine("  .docx,and Google Docs) into a readable reverse-chronological ");
+            Console.WriteLine("  blog-like stream, and serves it by browser for review on other ");
+			Console.WriteLine("  devices. Break out into individual documents via hyperlinks.");
             Console.WriteLine("  ─────────────────────────────────────────────────────────────");
+
             Console.ResetColor();
         }
 
